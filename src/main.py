@@ -20,13 +20,14 @@ def hello():
 def turtle():
     return FileResponse('images/009.png')
 
+# 경로 매개변수: 경로를 변수로 받는다.
 @app.get("/image/{name}")
 def image(name: str):
     """name에 따라 이미지를 제공합니다"""
     if os.path.exists(f"images/{name}"):
         return FileResponse(f'images/{name}.png')
     else:
-        return HTTPException(status_code=404, detail="고론 이미지 없습니다.")
+        raise HTTPException(status_code=404, detail="고론 이미지 없습니다.")
 
 
 @app.get("/tables/attendance_reward")
