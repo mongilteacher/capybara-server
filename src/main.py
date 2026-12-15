@@ -5,30 +5,29 @@ import os.path
 from fastapi import FastAPI
 from starlette.responses import FileResponse
 from fastapi import HTTPException
+from pydantic import BaseModel
+
+# 계정들: {이메일: 비밀번호}
+accounts = {}
+
 
 # 서버 하나를 대표하는 앱 객체
 app = FastAPI()
 
-@app.get("/")
-def root():
-    return "카피바라 서버"
+# 회원가입 또는 로그인 요청 POST 데이터
+class AccountRequest(BaseModel):
+    email: str
+    password: str
 
-@app.get("/hello")
-def hello():
-    return {'message': '안녕하세요 몽일티처ㅋ입니다.'}
+# GET /auth/register?email=capy@dev.com&password=1234qwer!
+@app.post("/auth/register")
+def register(body: AccountRequest):
+    # 중복된 계정이면 에러코드 400과 이유를 반환한다.
+    if body.email in accounts:
+        raise HTTPException(status_code=400, detail="이미 가입한 이메일입니다.")
 
-@app.get("/image/turtle")
-def turtle():
-    return FileResponse('images/009.png')
-
-# 경로 매개변수: 경로를 변수로 받는다.
-@app.get("/image/{name}")
-def image(name: str):
-    """name에 따라 이미지를 제공합니다"""
-    if os.path.exists(f"images/{name}.png"):
-        return FileResponse(f'images/{name}.png')
-    else:
-        raise HTTPException(status_code=404, detail="고론 이미지 없습니다.")
+    accounts[body.email] = body.password
+    return {"result": True}
 
 
 @app.get("/tables/attendance_reward")
@@ -43,20 +42,3 @@ def attendance_reward():
             })
 
     return {"rewards": rewards}
-
-
-@app.get("/calculate/add")
-def add(number1: int, number2: int, number3: int = 0):
-    return {"result": number1 + number2 + number3 }
-
-@app.get("/calculate/sub")
-def sub(number1: int, number2: int):
-    return {"result": number1 - number2 }
-
-@app.get("/calculate/mul")
-def mul(number1: int, number2: int):
-    return {"result": number1 * number2 }
-
-@app.get("/calculate/div")
-def div(number1: int, number2: int):
-    return {"result": number1 / number2 }
