@@ -14,10 +14,6 @@ from supabase_auth.errors import AuthApiError
 # 서버 하나를 대표하는 앱 객체
 app = FastAPI()
 
-# 플레이어 데이터들
-players = {}
-
-
 # HTTP(S) Request에서 헤더에 있는 "Bearer"를 의미
 bearer_scheme = HTTPBearer()
 
@@ -47,19 +43,49 @@ def make_supabase_client():
 # 토큰을 검사해서 누구 이메일인지 알아내는 함수
 def get_current_user(credentials=Depends(bearer_scheme)):
     # 요청 헤더에 토큰이 없거나.. 우리가 준 토큰이 아니라면 401 에러
-    if credentials is None or credentials.credentials not in tokens:
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="로그인이 필요합니다.")
+
+    # 수파베이스 연결
+    client = make_supabase_client()
+
+    # 클라이언트가 넘겨준 Bearer 토큰을 통해 수파베이스에게 누구인지 물어본다.
+    try:
+        result = client.auth.get_user(credentials.credentials)
+    except AuthApiError as error:
         raise HTTPException(status_code=401, detail="로그인이 필요합니다.")
 
     # 있다면? 누구 이메일인지 반환
-    return {"email": tokens[credentials.credentials]}
+    return {"user_id": result.user.id}
 
 @app.get("/player")
 def get_player(user=Depends(get_current_user)):
-    return players.get(user["email"], {})
+    # 수파베이스 연결
+    client = make_supabase_client()
+
+    result = (client.table("player_data")   # 해당 테이블에서
+    .select("data")                         # 해당 컬럼의 데이터를 선택
+    .eq("user_id", user["user_id"])  # 유저 ID가 같은것만
+    .execute())
+
+    if not result.data:
+        return {}
+
+    return result.data[0]["data"]
 
 @app.post("/player")
 def save_player(player_data: dict, user=Depends(get_current_user)):
-    players[user["email"]] = player_data
+    # 수파베이스 연결
+    client = make_supabase_client()
+
+    # upsert vs update와의 차이점: 넘겨주지 않은 데이터는 null이 아니라 기존것을 쓴다.
+    client.table("player_data").upsert({
+        "user_id": user["user_id"],
+        "data": player_data,
+    },
+        on_conflict="user_id",
+    ).execute()
+
     return player_data
 
 
