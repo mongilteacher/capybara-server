@@ -65,7 +65,7 @@ def login(body: AccountRequest):
     if accounts.get(body.email) != body.password:
         raise HTTPException(status_code=401, detail="이메일 또는 비밀번호가 올바르지 않습니다.")
 
-    # 시크릿 모듈을 이용해서 어려운 16글자 토큰을 만든다.
+    # 시크릿 모듈을 이용해서 어려운 32자리 16진수 토큰을 만든다.
     token = secrets.token_hex(16)
     tokens[token] = body.email # 토큰의 주인이 누구 이메일인지 저장
 
