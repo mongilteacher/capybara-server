@@ -79,12 +79,7 @@ def save_player(player_data: dict, user=Depends(get_current_user)):
     client = make_supabase_client()
 
     # upsert vs update와의 차이점: 넘겨주지 않은 데이터는 null이 아니라 기존것을 쓴다.
-    client.table("player_data").upsert({
-        "user_id": user["user_id"],
-        "data": player_data,
-    },
-        on_conflict="user_id",
-    ).execute()
+    client.table("player_data").upsert({"user_id": user["user_id"],"data": player_data,},on_conflict="user_id",).execute()
 
     return player_data
 
