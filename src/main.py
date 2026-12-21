@@ -58,6 +58,11 @@ def get_current_user(credentials=Depends(bearer_scheme)):
     # 있다면? 누구 이메일인지 반환
     return {"user_id": result.user.id}
 
+
+@app.get("/")
+def root():
+    return "카피바라 서버 출동 준비 완료!"
+
 @app.get("/player")
 def get_player(user=Depends(get_current_user)):
     # 수파베이스 연결
@@ -128,13 +133,28 @@ def login(body: AccountRequest):
 
 @app.get("/tables/attendance_reward")
 def attendance_reward():
-    rewards = []
-    with open('tables/AttendanceRewardTable.csv') as file:
-        for row in csv.DictReader(file):
-            rewards.append({
-                "day": int(row["day"]),
-                "type": row["type"],
-                "amount": int(row["amount"])
-            })
+    client = make_supabase_client()
 
-    return {"rewards": rewards}
+    result = (
+        client.table("attendance_rewards")
+        .select('day,type,amount')
+        .order('day')
+        .execute()
+    )
+
+    result = client.sql("SELECT day, type, amount FROM attendace_rewards ORDER BY day ASC")
+
+
+    return {"rewards": result.data}
+
+
+from datetime import datetime, timezone, timedelta
+
+# 세계 표준 시로부터 시차 9시간 적용
+KST = timezone(timedelta(hours = 9))
+
+@app.get("/time")
+def server_time():
+    # 서버 컴퓨터의 기기 시간 -> +- 한국 시차를 반영
+    now = datetime.now(KST)
+    return {"now": now}
