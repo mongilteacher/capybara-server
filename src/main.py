@@ -142,9 +142,6 @@ def attendance_reward():
         .execute()
     )
 
-    result = client.sql("SELECT day, type, amount FROM attendace_rewards ORDER BY day ASC")
-
-
     return {"rewards": result.data}
 
 
